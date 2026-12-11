@@ -340,6 +340,31 @@ describe("AdminSystem.vue", () => {
     expect(httpPut).not.toHaveBeenCalled();
   });
 
+  it("adds a JumpCloud preset with the documented issuer, scopes, and a single instance", async () => {
+    const module = await import("@/views/admin/AdminSystem.vue");
+    const wrapper = mount(module.default, { global: { stubs } });
+    await flushPromises();
+    const add = wrapper.get('[data-testid="add-jumpcloud-provider"]');
+    await add.trigger("click");
+    expect(wrapper.get<HTMLInputElement>('[data-testid="generic-id"] input').element.value).toBe(
+      "jumpcloud",
+    );
+    expect(wrapper.get<HTMLInputElement>('[data-testid="generic-name"] input').element.value).toBe(
+      "JumpCloud",
+    );
+    expect(
+      wrapper.get<HTMLInputElement>('[data-testid="generic-issuer"] input').element.value,
+    ).toBe("https://oauth.id.jumpcloud.com/");
+    expect(wrapper.get(".genericProviders select").element).toHaveProperty(
+      "value",
+      "client_secret_post",
+    );
+    // A second click must not create a duplicate `jumpcloud` provider ID.
+    await add.trigger("click");
+    expect(wrapper.findAll(".oidcProvider")).toHaveLength(1);
+    expect(add.attributes("disabled")).toBeDefined();
+  });
+
   it("places the full-width primary add action above custom provider cards", async () => {
     const module = await import("@/views/admin/AdminSystem.vue");
     const wrapper = mount(module.default, { global: { stubs } });

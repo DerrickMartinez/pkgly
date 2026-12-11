@@ -6,6 +6,7 @@ The admin page groups these providers under **OAuth2 Providers → Custom OIDC p
 The separate **Single Sign-On → OIDC / JWT Providers (JWKS)** section validates tokens supplied through headers or cookies.
 Pkgly handles the authorization-code flow, PKCE, nonce validation, and local session creation.
 Provider configuration supplies the issuer, credentials, endpoints, scopes, and login label. Custom providers share the same implementation.
+The admin page also offers an **Add JumpCloud preset** button; see [JumpCloud](./jumpcloud.md).
 
 ## Configure a provider
 
@@ -63,6 +64,8 @@ IDs accept lowercase letters, digits, hyphens, and underscores, with a maximum o
 IDs must be unique, including disabled providers. Google, Microsoft, and existing Microsoft aliases are reserved.
 The login label can change without changing the ID. Login buttons use configuration order after the built-in providers.
 Use the provider ID in group-to-role mappings.
+The `groups` and `roles` claims may be lists, single strings, or JSON-array or comma-separated strings;
+see [Group and role claim formats](./oauth-accounts.md#group-and-role-claim-formats).
 Select **Add mapping** above the mapping cards. Each card has its own **Remove** button.
 Disabled providers retain their configuration. You can disable all custom providers and keep password login available.
 Removing a custom provider also removes its role mappings in the editor. The API rejects mappings for unknown custom provider IDs.
