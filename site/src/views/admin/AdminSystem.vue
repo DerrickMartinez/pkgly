@@ -786,6 +786,30 @@ function defaultGenericProvider(): EditableGenericProvider {
 function addGenericProvider() {
   oauthForm.value.generic_providers.push(defaultGenericProvider());
 }
+
+const JUMPCLOUD_PROVIDER_ID = "jumpcloud";
+const hasJumpCloudProvider = computed(() =>
+  oauthForm.value.generic_providers.some(
+    (provider) => provider.id.trim() === JUMPCLOUD_PROVIDER_ID,
+  ),
+);
+
+/**
+ * Add a custom OIDC provider prefilled for JumpCloud. JumpCloud is an ordinary custom
+ * provider (id `jumpcloud`), so saved config, role mappings, and identity links stay compatible.
+ */
+function addJumpCloudProvider() {
+  if (hasJumpCloudProvider.value) {
+    return;
+  }
+  oauthForm.value.generic_providers.push({
+    ...defaultGenericProvider(),
+    id: JUMPCLOUD_PROVIDER_ID,
+    display_name: "JumpCloud",
+    issuer: "https://oauth.id.jumpcloud.com/",
+    token_endpoint_auth_method: "client_secret_post",
+  });
+}
 function removeGenericProvider(rowId: string) {
   const removed = oauthForm.value.generic_providers.find((provider) => provider.rowId === rowId);
   if (removed) {
@@ -918,6 +942,16 @@ function removeOidcProvider(id: string) {
               prepend-icon="mdi-plus"
               @click.prevent="addOidcProvider">
               Add provider
+            </v-btn>
+            <v-btn
+              data-testid="add-jumpcloud-provider"
+              variant="text"
+              color="primary"
+              block
+              prepend-icon="mdi-plus"
+              :disabled="hasJumpCloudProvider"
+              @click="addJumpCloudProvider">
+              Add JumpCloud preset
             </v-btn>
           </header>
 

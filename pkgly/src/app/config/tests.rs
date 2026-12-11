@@ -189,3 +189,68 @@ jwks_url = "https://id.example/keys"
             .is_none()
     );
 }
+
+#[test]
+fn provider_kind_parsing_keeps_builtin_aliases_and_custom_ids() {
+    use super::OAuth2ProviderKind as Kind;
+    use std::str::FromStr;
+
+    assert_eq!(Kind::from_str("google"), Ok(Kind::Google));
+    assert_eq!(Kind::from_str("Google"), Ok(Kind::Google));
+    for alias in ["microsoft", "azure", "azure_ad", "entra", "entra_id"] {
+        assert_eq!(Kind::from_str(alias), Ok(Kind::Microsoft), "{alias}");
+    }
+    assert_eq!(
+        Kind::from_str("company-sso"),
+        Ok(Kind::Custom("company-sso".into()))
+    );
+    assert!(Kind::from_str("Bad Id!").is_err());
+    assert!(Kind::from_str("").is_err());
+}
+
+#[test]
+fn jumpcloud_is_a_custom_provider_id_not_a_reserved_kind() {
+    use super::OAuth2ProviderKind as Kind;
+    use std::str::FromStr;
+
+    // JumpCloud is configured as a generic OIDC provider. Existing deployments that
+    // already use the id `jumpcloud` must keep resolving to the same custom kind,
+    // otherwise stored login state, identity links, and role mappings stop matching.
+    let kind = Kind::from_str("jumpcloud").unwrap();
+    assert_eq!(kind, Kind::Custom("jumpcloud".into()));
+    assert_eq!(kind.to_string(), "jumpcloud");
+    assert_eq!(serde_json::to_string(&kind).unwrap(), "\"jumpcloud\"");
+    assert!(super::valid_custom_provider_id("jumpcloud"));
+}
+
+#[test]
+fn existing_jumpcloud_custom_provider_and_role_mappings_still_validate() {
+    let mut settings: super::OAuth2Settings = serde_json::from_value(serde_json::json!({
+        "enabled": true,
+        "generic_providers": [{
+            "id": "jumpcloud", "display_name": "JumpCloud",
+            "issuer": "https://oauth.id.jumpcloud.com/",
+            "client_id": "pkgly", "client_secret": "secret",
+            "scopes": ["openid", "profile", "email"],
+            "token_endpoint_auth_method": "client_secret_post",
+            "endpoints": {
+                "authorization_url": "https://oauth.id.jumpcloud.com/oauth2/auth",
+                "token_url": "https://oauth.id.jumpcloud.com/oauth2/token",
+                "jwks_url": "https://oauth.id.jumpcloud.com/.well-known/jwks.json"
+            }
+        }],
+        "group_role_mappings": [
+            {"provider": "jumpcloud", "group": "pkgly-users", "roles": ["viewer"]}
+        ]
+    }))
+    .unwrap();
+    settings.validate_providers().unwrap();
+    assert_eq!(
+        settings.group_role_mappings[0].provider,
+        super::OAuth2ProviderKind::Custom("jumpcloud".into())
+    );
+
+    // A mapping that points at a missing jumpcloud provider is still rejected.
+    settings.generic_providers.clear();
+    assert!(settings.validate_providers().is_err());
+}

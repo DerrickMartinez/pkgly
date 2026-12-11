@@ -76,6 +76,7 @@ function ssoBar() {
       items: [
         { text: "Google", link: "/sso/google" },
         { text: "Microsoft Entra ID", link: "/sso/microsoft" },
+        { text: "JumpCloud", link: "/sso/jumpcloud" },
         { text: "Custom OpenID Connect", link: "/sso/generic-oidc" },
         { text: "Accounts and roles", link: "/sso/oauth-accounts" },
       ],
